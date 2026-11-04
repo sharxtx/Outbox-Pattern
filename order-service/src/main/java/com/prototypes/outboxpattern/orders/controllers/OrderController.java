@@ -2,17 +2,12 @@ package com.prototypes.outboxpattern.orders.controllers;
 
 
 import com.prototypes.outboxpattern.orders.dto.CreateOrderDTO;
-import com.prototypes.outboxpattern.orders.entity.Order;
-import com.prototypes.outboxpattern.orders.service.OrderService;
-import com.prototypes.outboxpattern.orders.service.OrderServiceImpl;
+import com.prototypes.outboxpattern.orders.service.order.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 @RestController

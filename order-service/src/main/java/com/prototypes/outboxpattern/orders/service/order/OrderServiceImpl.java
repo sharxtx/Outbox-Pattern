@@ -1,34 +1,35 @@
-package com.prototypes.outboxpattern.orders.service;
+package com.prototypes.outboxpattern.orders.service.order;
 
 import com.prototypes.outboxpattern.orders.dto.CreateOrderDTO;
 import com.prototypes.outboxpattern.orders.dto.payloads.OrderCreatedMessageDTO;
 import com.prototypes.outboxpattern.orders.entity.Order;
+import com.prototypes.outboxpattern.orders.entity.Outbox;
 import com.prototypes.outboxpattern.orders.repository.OrderRepository;
-import jakarta.transaction.Transactional;
+import com.prototypes.outboxpattern.orders.repository.OutboxRepository;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Primary;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Random;
-import java.util.concurrent.ExecutionException;
 
 @Service
-@ConditionalOnProperty(name = "order.service.mode", havingValue = "error-prone")
-public class OrderServiceErrorProneImpl implements OrderService {
+@RequiredArgsConstructor
+//@ConditionalOnProperty(name = "order.service.mode", havingValue = "default", matchIfMissing = true)
+@Primary
+public class OrderServiceImpl implements OrderService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(OrderServiceErrorProneImpl.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(OrderServiceImpl.class);
 
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderRepository orderRepository;
 
-    @Autowired
-    private KafkaTemplate<String, OrderCreatedMessageDTO> kafkaTemplate;
+    private final KafkaTemplate<String, OrderCreatedMessageDTO> kafkaTemplate;
 
-    private final Random random = new Random();
+    private final OutboxRepository outboxRepository;
 
     @Override
     @Transactional
@@ -55,10 +56,16 @@ public class OrderServiceErrorProneImpl implements OrderService {
         orderCreatedMessageDTO.setShippingAddress(order.getShippingAddress());
         orderCreatedMessageDTO.setTimestamp(Instant.now().toString());
 
-        kafkaTemplate.send("order-created", orderCreatedMessageDTO);
+        outboxRepository.save(Outbox.builder()
+                .aggregateType("Order")
+                .aggregateId(String.valueOf(order.getOrderId()))
+                .eventType("order-created")
+                .payload(orderCreatedMessageDTO)
+                .build());
 
-        if(order.getOrderPrice() > 100000) throw new RuntimeException("A Runtime exception occurred");
+//        kafkaTemplate.send("order-created", orderCreatedMessageDTO);
 
         return String.format("Order created Successfully with order id: %d", order.getOrderId());
     }
+
 }

@@ -1,31 +1,33 @@
-package com.prototypes.outboxpattern.orders.service;
+package com.prototypes.outboxpattern.orders.service.order;
 
 import com.prototypes.outboxpattern.orders.dto.CreateOrderDTO;
 import com.prototypes.outboxpattern.orders.dto.payloads.OrderCreatedMessageDTO;
 import com.prototypes.outboxpattern.orders.entity.Order;
 import com.prototypes.outboxpattern.orders.repository.OrderRepository;
+import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.concurrent.ExecutionException;
+import java.util.Random;
 
 @Service
-@ConditionalOnProperty(name = "order.service.mode", havingValue = "default", matchIfMissing = true)
-public class OrderServiceImpl implements OrderService {
+//@ConditionalOnProperty(name = "order.service.mode", havingValue = "error-prone")
+public class OrderServiceErrorProneImpl implements OrderService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(OrderServiceImpl.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(OrderServiceErrorProneImpl.class);
 
     @Autowired
     private OrderRepository orderRepository;
 
     @Autowired
     private KafkaTemplate<String, OrderCreatedMessageDTO> kafkaTemplate;
+
+    private final Random random = new Random();
 
     @Override
     @Transactional
@@ -52,12 +54,10 @@ public class OrderServiceImpl implements OrderService {
         orderCreatedMessageDTO.setShippingAddress(order.getShippingAddress());
         orderCreatedMessageDTO.setTimestamp(Instant.now().toString());
 
-
-
         kafkaTemplate.send("order-created", orderCreatedMessageDTO);
-        // outbox = outboxRepository.save(new Outbox("order-created", orderCreatedMessageDTO, "Pending"));
+
+        if(order.getOrderPrice() > 100000) throw new RuntimeException("A Runtime exception occurred");
 
         return String.format("Order created Successfully with order id: %d", order.getOrderId());
     }
-
 }
