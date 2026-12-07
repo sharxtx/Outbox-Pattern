@@ -70,7 +70,7 @@ public String createOrder(CreateOrderDTO dto) {
 
 Now there's only one write, to one system. Either the order and its event are both saved, or neither is. If the service crashes a second later, the event is still sitting safely in the table.
 
-<!-- Diagram: Order Service → (orders + outbox, one transaction) → Relay → Kafka → Shipping Service -->
+![Outbox flow: the order and its event are saved in one transaction, a relay publishes the event to Kafka, and the Shipping Service skips orders it already shipped](../assets/outbox-flow.png)
 
 A separate scheduled job (the relay) picks up unpublished rows and sends them to Kafka:
 
