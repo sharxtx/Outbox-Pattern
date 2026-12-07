@@ -23,6 +23,12 @@ public class OrderCreatedConsumer {
     public void shipCreatedOrderConsumer(OrderCreatedMessageDTO orderCreatedMessageDTO) {
         System.out.println("Message received: " + orderCreatedMessageDTO);
 
+        // Outbox delivers at-least-once, so the same order can show up more than once
+        if (shipmentRepository.existsByOrderId(orderCreatedMessageDTO.getOrderId())) {
+            System.out.println("Shipment already exists for order " + orderCreatedMessageDTO.getOrderId() + ", skipping");
+            return;
+        }
+
         shipmentRepository.save(
                 Shipment.builder()
                         .orderId(orderCreatedMessageDTO.getOrderId())

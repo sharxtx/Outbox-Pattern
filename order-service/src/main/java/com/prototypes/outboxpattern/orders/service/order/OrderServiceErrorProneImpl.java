@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
 import java.util.Random;
@@ -25,7 +26,10 @@ public class OrderServiceErrorProneImpl implements OrderService {
     private OrderRepository orderRepository;
 
     @Autowired
-    private KafkaTemplate<String, OrderCreatedMessageDTO> kafkaTemplate;
+    private KafkaTemplate<String, String> kafkaTemplate;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private final Random random = new Random();
 
@@ -54,7 +58,7 @@ public class OrderServiceErrorProneImpl implements OrderService {
         orderCreatedMessageDTO.setShippingAddress(order.getShippingAddress());
         orderCreatedMessageDTO.setTimestamp(Instant.now().toString());
 
-        kafkaTemplate.send("order-created", orderCreatedMessageDTO);
+        kafkaTemplate.send("order-created", String.valueOf(order.getOrderId()), objectMapper.writeValueAsString(orderCreatedMessageDTO));
 
         if(order.getOrderPrice() > 100000) throw new RuntimeException("A Runtime exception occurred");
 

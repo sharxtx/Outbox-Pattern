@@ -9,11 +9,10 @@ import com.prototypes.outboxpattern.orders.repository.OutboxRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Primary;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
 
@@ -27,9 +26,9 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
 
-    private final KafkaTemplate<String, OrderCreatedMessageDTO> kafkaTemplate;
-
     private final OutboxRepository outboxRepository;
+
+    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional
@@ -60,10 +59,8 @@ public class OrderServiceImpl implements OrderService {
                 .aggregateType("Order")
                 .aggregateId(String.valueOf(order.getOrderId()))
                 .eventType("order-created")
-                .payload(orderCreatedMessageDTO)
+                .payload(objectMapper.writeValueAsString(orderCreatedMessageDTO))
                 .build());
-
-//        kafkaTemplate.send("order-created", orderCreatedMessageDTO);
 
         return String.format("Order created Successfully with order id: %d", order.getOrderId());
     }

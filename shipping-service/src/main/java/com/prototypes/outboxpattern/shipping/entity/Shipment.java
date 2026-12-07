@@ -17,7 +17,7 @@ public class Shipment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
 
-    @Column(name="order_id")
+    @Column(name="order_id", unique = true)
     private int orderId;
 
     @Column(name = "customer_id")
